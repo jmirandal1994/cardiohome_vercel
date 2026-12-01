@@ -632,9 +632,9 @@
     if (!j.derivados) { box.innerHTML = empty("No hay derivaciones registradas con estos filtros.", "fa-share-from-square"); return; }
     const esps = j.especialidades, top = esps.slice(0, 4);
     const colEsp = {}; esps.forEach((e, i) => { colEsp[e.especialidad] = COL_ESP[i % COL_ESP.length]; });
-    // Con solo medicina familiar hay un único origen: el gráfico "según quién derivó" no aporta y se oculta
+    // Si hay un solo origen (una especialidad), el gráfico "según quién derivó" no aporta y se oculta
     const variosOrigenes = Object.keys(j.por_origen || {}).length > 1;
-    let h = `<div class="se-help"><i class="fa-solid fa-share-from-square"></i><div>De <b>${fmtN(j.evaluados)} estudiantes evaluados en medicina familiar</b>, <b>${fmtN(j.derivados)} (${fmtN(j.derivados_pct, 1)}%)</b> fueron derivados a al menos una especialidad. Un estudiante derivado a dentista y oftalmólogo cuenta en ambas.</div></div>
+    let h = `<div class="se-help"><i class="fa-solid fa-share-from-square"></i><div>De <b>${fmtN(j.evaluados)} estudiantes evaluados en medicina familiar y neurología</b>, <b>${fmtN(j.derivados)} (${fmtN(j.derivados_pct, 1)}%)</b> fueron derivados a al menos una especialidad. Un estudiante derivado a dentista y oftalmólogo cuenta en ambas.</div></div>
       <div class="se-grid se-g4" style="margin-bottom:12px">${top.map((e) => `<div class="se-card se-kpi" style="--c:${colEsp[e.especialidad]}"><div class="lab">${esc(e.especialidad)}</div><div class="val" style="color:${colEsp[e.especialidad]}">${fmtN(e.estudiantes)}</div><div class="hint">${fmtN(e.pct, 1)}% de los evaluados</div></div>`).join("")}</div>
       <div class="se-grid ${variosOrigenes ? "se-g2" : ""}" style="margin-bottom:12px">
         <div class="se-card"><h4>Estudiantes derivados por especialidad</h4><p class="se-cap">cantidad de estudiantes</p><div class="se-chart" style="height:${Math.max(250, esps.length * 26 + 40)}px"><canvas id="se-c-deriv"></canvas></div>
@@ -661,7 +661,7 @@
     }).catch(() => {});
   }
 
-  // ── Diagnósticos PIE (medicina familiar, agrupados según el Decreto 170) ──
+  // ── Diagnósticos PIE (medicina familiar y neurología, agrupados según el Decreto 170) ──
   async function cargarDiag() {
     const box = $("se-p-diag-body");
     if (estado.diag) return pintarDiag();
@@ -675,7 +675,7 @@
     const gs = j.grupos, top = gs.slice(0, 4);
     const colG = {}; gs.forEach((g, i) => { colG[g.grupo] = COL_ESP[i % COL_ESP.length]; });
     const extra = [j.sin_diagnostico ? `${fmtN(j.sin_diagnostico)} sin diagnóstico o pendientes` : "", j.otro ? `${fmtN(j.otro)} con un texto que no calza con ningún grupo` : ""].filter(Boolean).join(" y ");
-    let h = `<div class="se-help"><i class="fa-solid fa-notes-medical"></i><div>De <b>${fmtN(j.evaluados)} estudiantes evaluados en medicina familiar</b>, <b>${fmtN(j.con_diagnostico)}</b> tienen diagnóstico registrado. Los diagnósticos se agrupan en las categorías del Decreto 170, porque el mismo diagnóstico se escribe de muchas formas.${extra ? ` Además hay ${extra}; no entran en el gráfico.` : ""}</div></div>
+    let h = `<div class="se-help"><i class="fa-solid fa-notes-medical"></i><div>De <b>${fmtN(j.evaluados)} estudiantes evaluados en medicina familiar y neurología</b>, <b>${fmtN(j.con_diagnostico)}</b> tienen diagnóstico registrado. Los diagnósticos se agrupan en las categorías del Decreto 170, porque el mismo diagnóstico se escribe de muchas formas.${extra ? ` Además hay ${extra}; no entran en el gráfico.` : ""}</div></div>
       <div class="se-grid se-g4" style="margin-bottom:12px">${top.map((g) => `<div class="se-card se-kpi" style="--c:${colG[g.grupo]}"><div class="lab">${esc(g.grupo)}</div><div class="val" style="color:${colG[g.grupo]}">${fmtN(g.estudiantes)}</div><div class="hint">${fmtN(g.pct, 1)}% de los diagnósticos</div></div>`).join("")}</div>
       <div class="se-card" style="margin-bottom:12px"><h4>Diagnósticos PIE</h4><p class="se-cap">estudiantes por grupo de diagnóstico</p><div class="se-chart" style="height:${Math.max(220, gs.length * 30 + 40)}px"><canvas id="se-c-diag"></canvas></div>
         <details class="se-que"><summary>¿Para qué sirve?</summary><p>Muestra qué apoyos necesita el PIE: por ejemplo, muchos trastornos del lenguaje piden más horas de fonoaudiología.</p></details></div>

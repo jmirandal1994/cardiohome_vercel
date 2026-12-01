@@ -5458,7 +5458,7 @@ def api_coordinadora_stats():
             completed_global += c
 
             # Detectar tipo por form_type primero, luego por tipo_nomina
-            if ftype == 'neurologia' or 'neuro' in tipo:
+            if 'neuro' in ftype or 'neuro' in tipo:
                 neuro_total     += t
                 neuro_completed += c
             elif ftype == 'medicina_familiar' or 'familiar' in tipo or 'medicina' in tipo:

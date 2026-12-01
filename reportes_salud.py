@@ -23,7 +23,7 @@ ESTADOS = {
     "sin_fecha": ("Sin fecha", "EEF2F6", "475569"),
 }
 CLASES = ["Normal", "Sobrepeso", "Obesidad", "Bajo peso"]
-ALCANCE = "Medicina Familiar"  # nutrición, derivaciones y diagnósticos consideran solo estas nóminas
+ALCANCE = "Medicina Familiar y Neurología"  # nutrición, derivaciones y diagnósticos consideran ambas especialidades
 CORTO = {"Otorrinolaringología": "Otorrino"}
 # Misma escala y umbrales que la matriz de la pantalla (static/salud_estudiantes.js)
 RAMPA_MATRIZ = ["EEF4FB", "CDE2FB", "B7D3F6", "9EC5F4", "86B6EF", "6DA7EC", "5598E7", "3987E5", "2A78D6", "256ABF", "1C5CAB", "184F95", "104281"]

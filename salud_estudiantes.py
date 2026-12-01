@@ -749,16 +749,13 @@ def crear_blueprint_salud(supabase_url, headers):
             "estudiantes_nomina?select=id,nomina_id,nombre,rut,fecha_relleno,derivaciones"
             "&fecha_relleno=not.is.null&derivaciones=not.is.null&order=id.asc"))
 
-    def _solo_familiar(filas):
-        """Solo evaluaciones de nóminas de medicina familiar. En neurología el campo
-        'derivaciones' trae recomendaciones PIE (apoyos del colegio), no derivaciones a
-        especialistas, y no hay examen físico; mezclarlas cambia los porcentajes."""
-        noms = _nominas()
-        return [f for f in filas if _especialidad(noms.get(f.get("nomina_id"))) == "Medicina familiar"]
+    def _todas_especialidades(filas):
+        """Medicina familiar y neurología juntas (antes solo medicina familiar)."""
+        return filas
 
     def _evaluados_para_derivaciones():
-        """Evaluaciones de medicina familiar (con y sin derivación) para calcular porcentajes."""
-        ligeras = _solo_familiar(_filtrar(_evaluaciones_ligeras(), _nominas_permitidas()))
+        """Evaluaciones de medicina familiar y neurología (con y sin derivación) para calcular porcentajes."""
+        ligeras = _todas_especialidades(_filtrar(_evaluaciones_ligeras(), _nominas_permitidas()))
         con_texto = {f["id"]: f.get("derivaciones") for f in _filtrar(_evaluaciones_derivaciones(), _nominas_permitidas())}
         return [{**f, "derivaciones": con_texto.get(f["id"])} for f in ligeras]
 
@@ -770,16 +767,18 @@ def crear_blueprint_salud(supabase_url, headers):
 
     def _evaluaciones_diagnosticos():
         return _cacheado("diag", lambda: _todas_paginas(
-            "estudiantes_nomina?select=id,nomina_id,rut,fecha_relleno,diagnostico_1"
-            "&fecha_relleno=not.is.null&diagnostico_1=not.is.null&order=id.asc"))
+            "estudiantes_nomina?select=id,nomina_id,rut,fecha_relleno,diagnostico_1,diagnostico"
+            "&fecha_relleno=not.is.null&or=(diagnostico_1.not.is.null,diagnostico.not.is.null)&order=id.asc"))
 
     def _evaluados_para_diagnosticos():
-        ligeras = _solo_familiar(_filtrar(_evaluaciones_ligeras(), _nominas_permitidas()))
-        con_texto = {f["id"]: f.get("diagnostico_1") for f in _filtrar(_evaluaciones_diagnosticos(), _nominas_permitidas())}
+        ligeras = _todas_especialidades(_filtrar(_evaluaciones_ligeras(), _nominas_permitidas()))
+        # Medicina familiar guarda el diagnóstico en diagnostico_1; neurología en diagnostico
+        con_texto = {f["id"]: ((f.get("diagnostico_1") or "").strip() or (f.get("diagnostico") or "").strip() or None)
+                     for f in _filtrar(_evaluaciones_diagnosticos(), _nominas_permitidas())}
         return [{**f, "diagnostico_1": con_texto.get(f["id"])} for f in ligeras]
 
     def _calc_diagnosticos(filas):
-        """Diagnósticos PIE de medicina familiar agrupados (Decreto 170). Un estudiante cuenta
+        """Diagnósticos PIE de medicina familiar y neurología agrupados (Decreto 170). Un estudiante cuenta
         una vez: si tiene varias evaluaciones, manda la más reciente."""
         noms = _nominas()
         ultima = {}
@@ -823,7 +822,7 @@ def crear_blueprint_salud(supabase_url, headers):
         if not _autorizado():
             return jsonify({"success": False, "message": "No autorizado"}), 403
         try:
-            r = _calc_nutricion(_solo_familiar(_filtrar(_evaluaciones_ligeras(), _nominas_permitidas())), request.args.get("anio"))
+            r = _calc_nutricion(_todas_especialidades(_filtrar(_evaluaciones_ligeras(), _nominas_permitidas())), request.args.get("anio"))
             r["a_revisar"] = r["a_revisar"][:300]
             r["derivados_nutricion"] = _derivados_nutricion(r["anio"])
             return jsonify({"success": True, **r})
@@ -897,7 +896,7 @@ def crear_blueprint_salud(supabase_url, headers):
                 datos["reev"] = _calc_reev(filas, incluir_al_dia=True)
                 datos["reev_est"] = _calc_reev_establecimientos(filas)
             if tipo in ("completo", "nutricion"):
-                datos["nutri"] = _calc_nutricion(_solo_familiar(filas), request.args.get("anio"))
+                datos["nutri"] = _calc_nutricion(_todas_especialidades(filas), request.args.get("anio"))
                 datos["nutri"]["derivados_nutricion"] = _derivados_nutricion(datos["nutri"]["anio"])
             if tipo in ("completo", "derivaciones"):
                 datos["deriv"] = _calc_derivaciones(_evaluados_para_derivaciones())
